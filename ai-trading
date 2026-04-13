@@ -1,0 +1,36 @@
+from flask import Flask, request, jsonify, send_file
+from openai import OpenAI
+from PIL import Image
+import base64
+import io
+
+app = Flask(__name__)
+client = OpenAI(api_key="PUT_YOUR_API_KEY_HERE")
+
+@app.route('/')
+def home():
+    return send_file("index.html")
+
+@app.route('/analyze', methods=['POST'])
+def analyze():
+    image = request.files['image']
+    img_bytes = image.read()
+
+    base64_image = base64.b64encode(img_bytes).decode('utf-8')
+
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "حلل صفقة التداول من الصورة وحدد الاتجاه والدخول وSL وTP بشكل واضح"},
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}}
+                ]
+            }
+        ]
+    )
+
+    return jsonify({"result": response.choices[0].message.content})
+
+app.run(host="0.0.0.0", port=5000)
